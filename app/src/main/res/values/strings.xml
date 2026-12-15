@@ -26,6 +26,7 @@
     <string name="trackCountry">Страна</string>
     <string name="placeholder">Обложка</string>
     <string name="play">Играть</string>
+    <string name="pause">Пауза</string>
     <string name="add_track">Добавить в плейлист</string>
     <string name="add_favorite">Добавить в избранное</string>
 </resources>
