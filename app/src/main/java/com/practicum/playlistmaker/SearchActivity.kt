@@ -192,6 +192,8 @@ class SearchActivity : AppCompatActivity() {
     }
 
     private fun searchSong(textToSearch : String) {
+        songsList.clear()
+        tracksAdapter.notifyDataSetChanged()
         currentQuery = textToSearch
         setLoading(true)
         placeholder.isVisible = false
