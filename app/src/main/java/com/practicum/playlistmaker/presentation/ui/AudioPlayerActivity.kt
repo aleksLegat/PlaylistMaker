@@ -95,7 +95,7 @@ class AudioPlayerActivity : AppCompatActivity() {
 
     override fun onPause() {
         super.onPause()
-        if (playerState == PlayerState.PLAYING) mediaPlayer.pause()
+        if (playerState == PlayerState.PLAYING) pausePlayer()
     }
 
     override fun onDestroy() {
@@ -141,8 +141,7 @@ class AudioPlayerActivity : AppCompatActivity() {
             },
             onCompletion = {
                 playTime.text = formatTime(0)
-                buttonPlay.contentDescription = getString(R.string.play)
-                buttonPlay.setImageResource(R.drawable.btn_play_84)
+                pauseButton()
                 playerState = PlayerState.PREPARED
             },
             onProgress = {
@@ -156,15 +155,13 @@ class AudioPlayerActivity : AppCompatActivity() {
 
     private fun startPlayer() {
         mediaPlayer.start()
-        buttonPlay.contentDescription = getString(R.string.pause)
-        buttonPlay.setImageResource(R.drawable.btn_pause_84)
+        startButton()
         playerState = PlayerState.PLAYING
     }
 
     private fun pausePlayer() {
         mediaPlayer.pause()
-        buttonPlay.contentDescription = getString(R.string.play)
-        buttonPlay.setImageResource(R.drawable.btn_play_84)
+        pauseButton()
         playerState = PlayerState.PAUSED
     }
 
@@ -174,5 +171,15 @@ class AudioPlayerActivity : AppCompatActivity() {
             PlayerState.PREPARED, PlayerState.PAUSED -> startPlayer()
             else -> {}
         }
+    }
+
+    private fun pauseButton() {
+        buttonPlay.contentDescription = getString(R.string.play)
+        buttonPlay.setImageResource(R.drawable.btn_play_84)
+    }
+
+    private fun startButton() {
+        buttonPlay.contentDescription = getString(R.string.pause)
+        buttonPlay.setImageResource(R.drawable.btn_pause_84)
     }
 }
