@@ -1,4 +1,4 @@
-package com.practicum.playlistmaker
+package com.practicum.playlistmaker.presentation.ui
 
 import android.content.Intent
 import android.os.Bundle
@@ -19,14 +19,13 @@ import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
 import com.google.gson.Gson
-import retrofit2.Callback
-import retrofit2.Call
-import retrofit2.Response
-import retrofit2.Retrofit
-import retrofit2.converter.gson.GsonConverterFactory
 import android.os.Handler
 import android.widget.ProgressBar
-import kotlinx.coroutines.Runnable
+import com.practicum.playlistmaker.Creator
+import com.practicum.playlistmaker.R
+import com.practicum.playlistmaker.domain.api.TracksInteractor
+import com.practicum.playlistmaker.domain.models.Track
+import java.lang.Runnable
 
 class SearchActivity : AppCompatActivity() {
 
@@ -34,15 +33,10 @@ class SearchActivity : AppCompatActivity() {
         private const val INPUT_DELAY = 2000L
         private const val CLICK_DEBOUNCE_DELAY = 1000L
         const val ENTERED_TEXT = "ENTERED_TEXT"
-        const val HISTORY_SIZE = 10
     }
-    private val retrofit = Retrofit
-        .Builder()
-        .baseUrl("https://itunes.apple.com/")
-        .addConverterFactory(GsonConverterFactory.create())
-        .build()
 
-    private val iTunesApiService : ITunesApiService = retrofit.create(ITunesApiService::class.java)
+    private val tracksInteractor = Creator.provideTracksInteractor()
+    private val historyInteractor = Creator.provideSearchHistoryInteractor()
 
     private var enteredText : CharSequence? = null
 
@@ -58,16 +52,18 @@ class SearchActivity : AppCompatActivity() {
     private lateinit var rvHistory : RecyclerView
     private lateinit var btnClearHistory : Button
     private lateinit var progressBar: ProgressBar
-    private val songsList = arrayListOf<Track>()
-    private val tracksAdapter = TracksAdapter(songsList) { track ->
+    private val songsList = mutableListOf<Track>()
+
+    private fun openPlayer(track: Track) {
         if (clickDebounce()) {
-            addTrackToHistory(track)
+            historyInteractor.addTrack(track)
             val intent = Intent(this@SearchActivity, AudioPlayerActivity::class.java).apply {
                 putExtra(AudioPlayerActivity.EXTRA_TRACK, Gson().toJson(track))
             }
             startActivity(intent)
         }
     }
+    private val tracksAdapter = TracksAdapter(songsList) { track -> openPlayer(track) }
 
     private val handler = Handler(Looper.getMainLooper())
     private val searchRunnable = Runnable {
@@ -79,14 +75,7 @@ class SearchActivity : AppCompatActivity() {
     private var currentQuery : String? = null
 
     private val historyList = arrayListOf<Track>()
-    private val historyAdapter = TracksAdapter(historyList) { track ->
-        if (clickDebounce()) {
-            val intent = Intent(this@SearchActivity, AudioPlayerActivity::class.java).apply {
-                putExtra(AudioPlayerActivity.EXTRA_TRACK, Gson().toJson(track))
-            }
-            startActivity(intent)
-        }
-    }
+    private val historyAdapter = TracksAdapter(historyList) { track -> openPlayer(track) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -120,7 +109,7 @@ class SearchActivity : AppCompatActivity() {
 
         rvHistory.adapter = historyAdapter
         btnClearHistory.setOnClickListener {
-            Prefs.tracksHistory = emptyList()
+            historyInteractor.clearHistory()
             refreshHistory()
         }
 
@@ -134,7 +123,7 @@ class SearchActivity : AppCompatActivity() {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) { }
             override fun onTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {
                 clearIcon.isVisible = !s.isNullOrEmpty()
-                saveEnteredText(s)
+                enteredText = s
                 showHistory()
                 if (s.isNullOrEmpty()) clearSearch() else searchDebounce()
             }
@@ -171,8 +160,10 @@ class SearchActivity : AppCompatActivity() {
         refreshHistory()
     }
 
-    private fun saveEnteredText(s: CharSequence?) {
-        enteredText = s
+    override fun onDestroy() {
+        super.onDestroy()
+        handler.removeCallbacks(searchRunnable)
+        handler.removeCallbacksAndMessages(this)
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -183,7 +174,7 @@ class SearchActivity : AppCompatActivity() {
     override fun onRestoreInstanceState(savedInstanceState: Bundle) {
         super.onRestoreInstanceState(savedInstanceState)
         enteredText = savedInstanceState.getCharSequence(ENTERED_TEXT)
-        findViewById<EditText>(R.id.searchEditText).setText(enteredText)
+        searchEditText.setText(enteredText)
     }
 
     private fun searchDebounce() {
@@ -197,37 +188,22 @@ class SearchActivity : AppCompatActivity() {
         currentQuery = textToSearch
         setLoading(true)
         placeholder.isVisible = false
-        iTunesApiService.searchSong("song", textToSearch)
-            .enqueue(object : Callback<TracksResponse> {
-                override fun onResponse(call: Call<TracksResponse>, response: Response<TracksResponse>) {
-                    if (searchEditText.text.toString() != currentQuery) return
-                    if (response.isSuccessful) {
-                        val results = response.body()?.results
-                        if (results.isNullOrEmpty()) {
-                            showMessage(false)
-                        } else {
-                            setLoading(false)
-                            songsList.clear()
-                            songsList.addAll(results.map {
-                                    Track(
-                                        it.trackId, it.trackName, it.artistName,
-                                        it.trackTimeMillis, it.artworkUrl, it.collectionName,
-                                        it.releaseDate, it.primaryGenreName, it.country, it.previewUrl
-                                    )
-                            })
-                            tracksAdapter.notifyDataSetChanged()
-                        }
-                    } else {
-                        showMessage(true)
+
+        tracksInteractor.searchTracks(textToSearch, object : TracksInteractor.TracksConsumer {
+            override fun consume(foundTracks: List<Track>?) {
+                if (searchEditText.text.toString() != currentQuery) return
+                when {
+                    foundTracks == null -> showMessage(true)
+                    foundTracks.isEmpty() -> showMessage(false)
+                    else -> {
+                        setLoading(false)
+                        songsList.clear()
+                        songsList.addAll(foundTracks)
+                        tracksAdapter.notifyDataSetChanged()
                     }
                 }
-
-                override fun onFailure(call: Call<TracksResponse>, t: Throwable) {
-                    if (searchEditText.text.toString() != currentQuery) return
-                    showMessage(true)
-                }
             }
-        )
+        })
     }
 
     private fun setLoading(isLoading: Boolean) {
@@ -248,11 +224,6 @@ class SearchActivity : AppCompatActivity() {
         }
     }
 
-    private fun addTrackToHistory(track: Track) {
-        val newHistory = listOf(track) + Prefs.tracksHistory.filterNot { it.trackId == track.trackId }
-        Prefs.tracksHistory = newHistory.take(HISTORY_SIZE)
-    }
-
     private fun showHistory() {
         llHistory.isVisible =
             searchEditText.hasFocus() && searchEditText.text.isEmpty() && historyList.isNotEmpty()
@@ -260,7 +231,7 @@ class SearchActivity : AppCompatActivity() {
 
     private fun refreshHistory() {
         historyList.clear()
-        historyList.addAll(Prefs.tracksHistory)
+        historyList.addAll(historyInteractor.getHistory())
         historyAdapter.notifyDataSetChanged()
         showHistory()
     }

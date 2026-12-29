@@ -5,7 +5,7 @@
     android:layout_height="match_parent"
     android:id="@+id/media"
     android:orientation="vertical"
-    tools:context=".MediaActivity">
+    tools:context=".presentation.ui.MediaActivity">
 
     <TextView
         android:layout_width="match_parent"
