@@ -1,5 +1,6 @@
 package com.practicum.playlistmaker
 
+import android.annotation.SuppressLint
 import android.app.Application
 import com.practicum.playlistmaker.presentation.utils.applyTheme
 
@@ -13,6 +14,6 @@ class App : Application() {
     override fun onCreate() {
         super.onCreate()
         instance = this
-        applyTheme(Creator.createSettingsRepository().isDarkTheme())
+        applyTheme(Creator.provideSettingsInteractor().isDarkTheme())
     }
 }

@@ -11,12 +11,11 @@ import com.google.android.material.switchmaterial.SwitchMaterial
 import com.practicum.playlistmaker.Creator
 import com.practicum.playlistmaker.R
 import com.practicum.playlistmaker.presentation.utils.applyTheme
-import com.practicum.playlistmaker.data.StartExternalApp
 
 class SettingsActivity : AppCompatActivity() {
 
-    private val settingsRepository by lazy { Creator.createSettingsRepository() }
-    private val startExternalApp by lazy { StartExternalApp(this) }
+    private val settingsInteractor by lazy { Creator.provideSettingsInteractor() }
+    private val externalAppInteractor by lazy { Creator.provideExternalAppInteractor(this) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -29,9 +28,9 @@ class SettingsActivity : AppCompatActivity() {
         }
 
         val themeSwitcher = findViewById<SwitchMaterial>(R.id.themeSwitcher)
-        themeSwitcher.isChecked = settingsRepository.isDarkTheme()
+        themeSwitcher.isChecked = settingsInteractor.isDarkTheme()
         themeSwitcher.setOnCheckedChangeListener { _, checked ->
-            settingsRepository.switchTheme(checked)
+            settingsInteractor.switchTheme(checked)
             applyTheme(checked)
         }
 
@@ -42,24 +41,20 @@ class SettingsActivity : AppCompatActivity() {
 
         val frameSharingTo = findViewById<FrameLayout>(R.id.btnSharingTo)
         frameSharingTo.setOnClickListener {
-            startExternalApp.sharingTo(
-                shareMessage = getString(R.string.share_message),
-                chooseMessenger = getString(R.string.choose_messenger)
+            externalAppInteractor.sharingTo(
+                message = getString(R.string.choose_messenger)
             )
         }
 
         val frameWriteSupport = findViewById<FrameLayout>(R.id.btnWriteSupport)
         frameWriteSupport.setOnClickListener {
-            startExternalApp.writeSupport(
-                address = getString(R.string.write_support_address),
+            externalAppInteractor.sendSupportMessage(
                 subject = getString(R.string.write_support_subject),
                 message = getString(R.string.write_support_message)
             )
         }
 
         val frameUserAgreement = findViewById<FrameLayout>(R.id.btnUserAgreement)
-        frameUserAgreement.setOnClickListener {
-            startExternalApp.userAgreement(getString(R.string.user_agreement_link))
-        }
+        frameUserAgreement.setOnClickListener { externalAppInteractor.viewUserAgreement() }
     }
 }

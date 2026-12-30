@@ -15,7 +15,6 @@ class SearchHistoryRepositoryImpl(
 
     private companion object {
         private const val TRACKS_HISTORY = "tracks_history"
-        private const val MAX_HISTORY_SIZE = 10
     }
 
     private val gson by lazy { Gson() }
@@ -31,11 +30,8 @@ class SearchHistoryRepositoryImpl(
         return historyDto.map { converter.map(it) }
     }
 
-    override fun saveHistory(track: Track) {
-        val newHistory = (listOf(track) + getHistory().filterNot { it.trackId == track.trackId }).take(
-            MAX_HISTORY_SIZE
-        )
-        val json = gson.toJson(newHistory.map { converter.toSearchHistoryDto(it) })
+    override fun saveHistory(tracks: List<Track>) {
+        val json = gson.toJson(tracks.map { converter.toSearchHistoryDto(it) })
         prefs.edit { putString(TRACKS_HISTORY, json) }
     }
 
