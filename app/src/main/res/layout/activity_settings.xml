@@ -2,7 +2,7 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/settings"
-    tools:context=".SettingsActivity"
+    tools:context=".presentation.ui.SettingsActivity"
     style="@style/LinearLayoutSettings">
 
     <LinearLayout

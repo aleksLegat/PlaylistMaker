@@ -1,32 +1,19 @@
 package com.practicum.playlistmaker
 
+import android.annotation.SuppressLint
 import android.app.Application
-import androidx.appcompat.app.AppCompatDelegate
-
-const val PM_PREFERENCES = "playlistmaker_preferencses"
+import com.practicum.playlistmaker.presentation.utils.applyTheme
 
 class App : Application() {
 
-    var darkTheme = false
+    companion object {
+        lateinit var instance: App
+            private set
+    }
 
     override fun onCreate() {
         super.onCreate()
-        Prefs.init(this)
-        darkTheme = Prefs.darkTheme
-        switchTheme(darkTheme)
-    }
-
-    fun switchTheme(darkThemeEnabled: Boolean) {
-        if (darkTheme != darkThemeEnabled) {
-            Prefs.darkTheme = darkThemeEnabled
-            darkTheme = darkThemeEnabled
-        }
-        AppCompatDelegate.setDefaultNightMode(
-            if (darkThemeEnabled) {
-                AppCompatDelegate.MODE_NIGHT_YES
-            } else {
-                AppCompatDelegate.MODE_NIGHT_NO
-            }
-        )
+        instance = this
+        applyTheme(Creator.provideSettingsInteractor().isDarkTheme())
     }
 }
