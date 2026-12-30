@@ -1,8 +1,10 @@
 package com.practicum.playlistmaker
 
-import com.practicum.playlistmaker.data.PlayerInteractorImpl
-import com.practicum.playlistmaker.data.SearchHistoryInteractorImpl
+import com.practicum.playlistmaker.domain.impl.PlayerInteractorImpl
+import com.practicum.playlistmaker.data.SearchHistoryRepositoryImpl
+import com.practicum.playlistmaker.domain.impl.SearchHistoryInteractorImpl
 import com.practicum.playlistmaker.data.SettingsRepositoryImpl
+import com.practicum.playlistmaker.data.TrackConverter
 import com.practicum.playlistmaker.data.TracksRepositoryImpl
 import com.practicum.playlistmaker.data.network.RetrofitNetworkClient
 import com.practicum.playlistmaker.data.shared.Prefs
@@ -15,7 +17,8 @@ import com.practicum.playlistmaker.domain.api.TracksInteractor
 object Creator {
     private val prefs by lazy { Prefs.get() }
     private val networkClient = RetrofitNetworkClient()
-    private val tracksRepository = TracksRepositoryImpl(networkClient)
+    private val tracksRepository = TracksRepositoryImpl(networkClient, TrackConverter)
+    private val searchHistoryRepository = SearchHistoryRepositoryImpl(prefs, TrackConverter)
     private val settingsRepository by lazy { SettingsRepositoryImpl(prefs) }
 
     fun provideTracksInteractor(): TracksInteractor {
@@ -23,7 +26,7 @@ object Creator {
     }
 
     fun provideSearchHistoryInteractor(): SearchHistoryInteractor {
-        return SearchHistoryInteractorImpl(prefs)
+        return SearchHistoryInteractorImpl(searchHistoryRepository)
     }
 
     fun createPlayer(): PlayerInteractor {

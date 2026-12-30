@@ -12,9 +12,9 @@ class TracksInteractorImpl(private val repository: TracksRepository) : TracksInt
 
     override fun searchTracks(expression: String, consumer: TracksInteractor.TracksConsumer) {
         executor.execute {
-            val tracks = repository.searchSongs(expression)
+            val result = repository.searchSongs(expression)
             mainHandler.post {
-                consumer.consume(tracks)
+                consumer.consume(result)
             }
         }
     }

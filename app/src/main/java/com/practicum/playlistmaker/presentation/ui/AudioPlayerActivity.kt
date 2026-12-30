@@ -14,7 +14,6 @@ import com.bumptech.glide.load.resource.bitmap.RoundedCorners
 import android.view.View
 import com.practicum.playlistmaker.Creator
 import com.practicum.playlistmaker.R
-import com.practicum.playlistmaker.data.TrackConverter
 import com.practicum.playlistmaker.domain.PlayerState
 import com.practicum.playlistmaker.domain.models.Track
 import com.practicum.playlistmaker.presentation.utils.dpToPx
@@ -23,9 +22,18 @@ import com.practicum.playlistmaker.presentation.utils.formatTime
 class AudioPlayerActivity : AppCompatActivity() {
     private val mediaPlayer = Creator.createPlayer()
     companion object {
-        const val EXTRA_TRACK = "extra_track"
+        const val EXTRA_TRACK_ID = "extra_track_id"
+        const val EXTRA_TRACK_NAME = "extra_track_name"
+        const val EXTRA_ARTIST_NAME = "extra_artist_name"
+        const val EXTRA_TRACK_TIME = "extra_track_time"
+        const val EXTRA_ARTWORK_URL = "extra_artwork_url"
+        const val EXTRA_COLLECTION_NAME = "extra_collection_name"
+        const val EXTRA_RELEASE_DATE = "extra_release_date"
+        const val EXTRA_GENRE = "extra_genre"
+        const val EXTRA_COUNTRY = "extra_country"
+        const val EXTRA_PREVIEW_URL = "extra_preview_url"
     }
-    var playerState = PlayerState.DEFAULT
+    private var playerState = PlayerState.DEFAULT
     lateinit var trackImage : ImageView
     lateinit var trackName : TextView
     lateinit var trackArtist : TextView
@@ -64,23 +72,24 @@ class AudioPlayerActivity : AppCompatActivity() {
             insets
         }
 
-        val extraData = intent.getStringExtra(EXTRA_TRACK)
-        if (extraData.isNullOrBlank()) {
-            finish()
-            return
-        }
-
         val btnBack = findViewById<ImageButton>(R.id.backButton)
         btnBack.setOnClickListener { finish() }
 
-        val track = TrackConverter.fromJson(extraData)
-        if (track == null) {
-            finish()
-            return
-        }
+        val track = Track(
+            trackId = intent.getLongExtra(EXTRA_TRACK_ID, 0L),
+            trackName = intent.getStringExtra(EXTRA_TRACK_NAME).orEmpty(),
+            artistName = intent.getStringExtra(EXTRA_ARTIST_NAME).orEmpty(),
+            trackTime = intent.getLongExtra(EXTRA_TRACK_TIME, 0L),
+            artworkUrl = intent.getStringExtra(EXTRA_ARTWORK_URL).orEmpty(),
+            collectionName = intent.getStringExtra(EXTRA_COLLECTION_NAME).orEmpty(),
+            releaseDate = intent.getStringExtra(EXTRA_RELEASE_DATE).orEmpty(),
+            primaryGenreName = intent.getStringExtra(EXTRA_GENRE).orEmpty(),
+            country = intent.getStringExtra(EXTRA_COUNTRY).orEmpty(),
+            previewUrl = intent.getStringExtra(EXTRA_PREVIEW_URL).orEmpty()
+        )
 
         val url = track.previewUrl
-        if (url.isNullOrBlank()) {
+        if (url.isEmpty()) {
             finish()
             return
         }
@@ -105,20 +114,20 @@ class AudioPlayerActivity : AppCompatActivity() {
 
     private fun fillContent(track: Track) {
         Glide.with(this)
-            .load(track.coverArtwork)
-            .centerCrop()
+            .load(track.artworkUrl.ifEmpty { null })
             .placeholder(R.drawable.placeholder_312)
             .error(R.drawable.placeholder_312)
+            .centerCrop()
             .transform(RoundedCorners(dpToPx(8.0f, trackImage)))
             .into(trackImage)
 
         trackName.text = track.trackName
         trackArtist.text = track.artistName
         valueLength.text = track.durationInString
-        valueGenre.text = track.primaryGenreName ?: "-"
-        valueCountry.text = track.country ?: "-"
+        valueGenre.text = track.primaryGenreName.ifEmpty { "-" }
+        valueCountry.text = track.country.ifEmpty { "-" }
 
-        collectionName.visibility = if (track.collectionName.isNullOrBlank()) {
+        collectionName.visibility = if (track.collectionName.isEmpty()) {
             View.GONE
         } else {
             valueAlbum.text = track.collectionName

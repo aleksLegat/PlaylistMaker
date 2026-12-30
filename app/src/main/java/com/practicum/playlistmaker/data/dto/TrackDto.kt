@@ -1,29 +1,16 @@
 package com.practicum.playlistmaker.data.dto
 
-import com.practicum.playlistmaker.domain.models.Track
+import com.google.gson.annotations.SerializedName
 
 data class TrackDto(
-    val trackId: Long,
-    val trackName: String,
-    val artistName: String,
-    val trackTimeMillis: Long,
-    val artworkUrl100: String?,
-    val collectionName: String?,
-    val releaseDate: String?,
-    val primaryGenreName: String?,
-    val country: String?,
-    val previewUrl: String?
-)
-
-fun TrackDto.toDomain(): Track = Track(
-    trackId = trackId,
-    trackName = trackName,
-    artistName = artistName,
-    trackTime = trackTimeMillis,
-    artworkUrl = artworkUrl100,
-    collectionName = collectionName,
-    releaseDate = releaseDate,
-    primaryGenreName = primaryGenreName,
-    country = country,
-    previewUrl = previewUrl
+    @SerializedName("trackId") val trackId: Long?,
+    @SerializedName("trackName") val trackName: String?,
+    @SerializedName("artistName") val artistName: String?,
+    @SerializedName("trackTimeMillis") val trackTime: Long?,
+    @SerializedName("artworkUrl100") val artworkUrl: String?,
+    @SerializedName("collectionName") val collectionName: String?,
+    @SerializedName("releaseDate") val releaseDate: String?,
+    @SerializedName("primaryGenreName") val primaryGenreName: String?,
+    @SerializedName("country") val country: String?,
+    @SerializedName("previewUrl") val previewUrl: String?
 )

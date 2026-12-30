@@ -7,25 +7,17 @@ data class Track(
     val trackName: String,
     val artistName: String,
     val trackTime: Long,
-    val artworkUrl: String?,
-    val collectionName: String?,
-    val releaseDate: String?,
-    val primaryGenreName: String?,
-    val country: String?,
-    val previewUrl: String?
+    val artworkUrl: String,
+    val collectionName: String,
+    val releaseDate: String,
+    val primaryGenreName: String,
+    val country: String,
+    val previewUrl: String
 ) {
-    val coverArtwork : String?
-        get() {
-        return if (artworkUrl.isNullOrBlank()) {
-            null
-        } else {
-            artworkUrl.replaceAfterLast('/',"512x512bb.jpg")
-        }
-    }
-
     val durationInSeconds : Int
         get() = (trackTime / 1000).toInt()
 
+    // ВЫНЕСТИ В UI
     val durationInString : String
         get() {
             val minutes = durationInSeconds / 60
@@ -34,13 +26,7 @@ data class Track(
         }
 
     val releaseYear : String?
-        get() {
-            return if (releaseDate.isNullOrBlank()) {
-                null
-            } else {
-                runCatching {
-                    OffsetDateTime.parse(releaseDate).year.toString()
-                }.getOrNull()
-            }
+        get() = releaseDate.takeIf { it.isNotBlank() }?.let {
+            runCatching { OffsetDateTime.parse(it).year.toString() }.getOrNull()
         }
 }

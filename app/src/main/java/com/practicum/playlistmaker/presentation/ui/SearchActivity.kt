@@ -18,12 +18,13 @@ import androidx.recyclerview.widget.RecyclerView
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
-import com.google.gson.Gson
 import android.os.Handler
 import android.widget.ProgressBar
 import com.practicum.playlistmaker.Creator
 import com.practicum.playlistmaker.R
+import com.practicum.playlistmaker.domain.api.SearchResult
 import com.practicum.playlistmaker.domain.api.TracksInteractor
+import com.practicum.playlistmaker.domain.models.ErrorKind
 import com.practicum.playlistmaker.domain.models.Track
 import java.lang.Runnable
 
@@ -58,7 +59,16 @@ class SearchActivity : AppCompatActivity() {
         if (clickDebounce()) {
             historyInteractor.addTrack(track)
             val intent = Intent(this@SearchActivity, AudioPlayerActivity::class.java).apply {
-                putExtra(AudioPlayerActivity.EXTRA_TRACK, Gson().toJson(track))
+                putExtra(AudioPlayerActivity.EXTRA_TRACK_ID, track.trackId)
+                putExtra(AudioPlayerActivity.EXTRA_TRACK_NAME, track.trackName)
+                putExtra(AudioPlayerActivity.EXTRA_ARTIST_NAME, track.artistName)
+                putExtra(AudioPlayerActivity.EXTRA_TRACK_TIME, track.trackTime)
+                putExtra(AudioPlayerActivity.EXTRA_ARTWORK_URL, track.artworkUrl)
+                putExtra(AudioPlayerActivity.EXTRA_COLLECTION_NAME, track.collectionName)
+                putExtra(AudioPlayerActivity.EXTRA_RELEASE_DATE, track.releaseDate)
+                putExtra(AudioPlayerActivity.EXTRA_GENRE, track.primaryGenreName)
+                putExtra(AudioPlayerActivity.EXTRA_COUNTRY, track.country)
+                putExtra(AudioPlayerActivity.EXTRA_PREVIEW_URL, track.previewUrl)
             }
             startActivity(intent)
         }
@@ -190,16 +200,21 @@ class SearchActivity : AppCompatActivity() {
         placeholder.isVisible = false
 
         tracksInteractor.searchTracks(textToSearch, object : TracksInteractor.TracksConsumer {
-            override fun consume(foundTracks: List<Track>?) {
+            override fun consume(foundTracks: SearchResult<Track>) {
                 if (searchEditText.text.toString() != currentQuery) return
-                when {
-                    foundTracks == null -> showMessage(true)
-                    foundTracks.isEmpty() -> showMessage(false)
-                    else -> {
-                        setLoading(false)
-                        songsList.clear()
-                        songsList.addAll(foundTracks)
-                        tracksAdapter.notifyDataSetChanged()
+                when (foundTracks) {
+                    is SearchResult.Success -> {
+                        if (foundTracks.data.isEmpty()) showMessage(false)
+                        else {
+                            setLoading(false)
+                            songsList.clear()
+                            songsList.addAll(foundTracks.data)
+                            tracksAdapter.notifyDataSetChanged()
+                        }
+                    }
+                    is SearchResult.Error -> when (foundTracks.kind) {
+                        ErrorKind.SERVER_ERROR -> showMessage(true)
+                        ErrorKind.NO_CONNECTION -> showMessage(true)
                     }
                 }
             }

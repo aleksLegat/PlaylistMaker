@@ -1,4 +1,4 @@
-package com.practicum.playlistmaker.data
+package com.practicum.playlistmaker.domain.impl
 
 import android.media.MediaPlayer
 import android.os.Handler
